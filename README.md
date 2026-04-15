@@ -15,6 +15,17 @@ npm install
 npm run dev
 ```
 
+## Local Test
+
+Build and serve the static output locally:
+
+```bash
+npm run build
+npm run preview
+```
+
+Then open [http://127.0.0.1:4173](http://127.0.0.1:4173) in Chrome.
+
 ## Build for `file://`
 
 ```bash
@@ -54,3 +65,14 @@ npm run build
 - SVG and PNG export
 - Best-effort recovery storage for `file://`
 - Vendor-neutral BPMN only, no Camunda-specific extensions in v1
+
+## Online Page
+
+The repo includes a branch-based GitHub Pages workflow in `.github/workflows/deploy.yml`.
+It matches the `Web3D` pattern:
+
+- every push to `main` runs a build in GitHub Actions
+- the generated static site is published into the `gh-pages` branch
+- GitHub Pages should be configured to serve from the `gh-pages` branch
+
+The deployed content comes from `packages/app-shell/dist`.

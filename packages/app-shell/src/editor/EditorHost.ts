@@ -12,6 +12,7 @@ interface EditorHostOptions {
 
 export class EditorHost {
   private modeler: any;
+  private destroyed = false;
 
   constructor(options: EditorHostOptions) {
     const additionalModules = options.extensions?.flatMap((extension) => extension.additionalModules ?? []) ?? [];
@@ -30,22 +31,53 @@ export class EditorHost {
     });
 
     this.modeler.on('commandStack.changed', () => {
+      if (this.destroyed) {
+        return;
+      }
+
       options.onDirtyChange?.();
-      options.onViewportChange?.(this.getViewport());
+      const viewport = this.getViewport();
+      if (viewport) {
+        options.onViewportChange?.(viewport);
+      }
     });
 
     this.modeler.on('canvas.viewbox.changed', () => {
-      options.onViewportChange?.(this.getViewport());
+      if (this.destroyed) {
+        return;
+      }
+
+      const viewport = this.getViewport();
+      if (viewport) {
+        options.onViewportChange?.(viewport);
+      }
     });
   }
 
   async createDiagram(xml: string): Promise<void> {
+    if (this.destroyed) {
+      return;
+    }
+
     await this.modeler.importXML(xml);
+
+    if (this.destroyed) {
+      return;
+    }
+
     this.fitViewport();
   }
 
   async importXml(xml: string, viewport?: ViewportState): Promise<void> {
+    if (this.destroyed) {
+      return;
+    }
+
     await this.modeler.importXML(xml);
+
+    if (this.destroyed) {
+      return;
+    }
 
     if (viewport) {
       this.setViewport(viewport);
@@ -56,11 +88,19 @@ export class EditorHost {
   }
 
   async saveXml(): Promise<string> {
+    if (this.destroyed) {
+      throw new Error('Editor has already been destroyed.');
+    }
+
     const result = await this.modeler.saveXML({ format: true });
     return result.xml as string;
   }
 
   async saveSvg(): Promise<string> {
+    if (this.destroyed) {
+      throw new Error('Editor has already been destroyed.');
+    }
+
     const result = await this.modeler.saveSVG();
     return result.svg as string;
   }
@@ -71,24 +111,44 @@ export class EditorHost {
   }
 
   undo(): void {
+    if (this.destroyed) {
+      return;
+    }
+
     this.modeler.get('commandStack').undo();
   }
 
   redo(): void {
+    if (this.destroyed) {
+      return;
+    }
+
     this.modeler.get('commandStack').redo();
   }
 
   zoom(step: number): void {
+    if (this.destroyed) {
+      return;
+    }
+
     const canvas = this.modeler.get('canvas');
     const currentZoom = canvas.zoom();
     canvas.zoom(Math.max(0.2, Math.min(4, currentZoom + step)));
   }
 
   fitViewport(): void {
+    if (this.destroyed) {
+      return;
+    }
+
     this.modeler.get('canvas').zoom('fit-viewport');
   }
 
-  getViewport(): ViewportState {
+  getViewport(): ViewportState | null {
+    if (this.destroyed) {
+      return null;
+    }
+
     const viewbox = this.modeler.get('canvas').viewbox();
     return {
       scale: viewbox.scale,
@@ -98,11 +158,19 @@ export class EditorHost {
   }
 
   setViewport(viewport: ViewportState): void {
+    if (this.destroyed) {
+      return;
+    }
+
     this.modeler.get('canvas').viewbox(viewport);
   }
 
   destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this.destroyed = true;
     this.modeler.destroy();
   }
 }
-
