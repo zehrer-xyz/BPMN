@@ -1,0 +1,14 @@
+{
+  "name": "bpmn-fork-editor",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @bpmn-fork/app-shell",
+    "build": "npm run build --workspace @bpmn-fork/app-shell",
+    "test": "npm run test --workspace @bpmn-fork/app-shell"
+  }
+}
+
