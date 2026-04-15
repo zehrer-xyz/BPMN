@@ -3,6 +3,7 @@ import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import FitScreenRoundedIcon from '@mui/icons-material/FitScreenRounded';
 import FolderOpenRoundedIcon from '@mui/icons-material/FolderOpenRounded';
+import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
 import ImageRoundedIcon from '@mui/icons-material/ImageRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
@@ -18,7 +19,12 @@ import {
   ButtonGroup,
   Chip,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
+  Link,
   IconButton,
   Paper,
   Snackbar,
@@ -59,8 +65,13 @@ export default function App() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [recoverySnapshot, setRecoverySnapshot] = useState<JsonSnapshotV1 | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const recoveryTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    document.title = 'BPMN Editor';
+  }, []);
 
   useEffect(() => {
     if (!storageAdapter.isAvailable()) {
@@ -344,11 +355,19 @@ export default function App() {
             <SchemaRoundedIcon />
           </Paper>
           <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="h6">BPMN Fork Editor</Typography>
+            <Typography variant="h6">BPMN Editor</Typography>
             <Typography variant="body2" color="text.secondary">
-              Thin product shell over a local `bpmn-js` fork
+              {documentState.name}
             </Typography>
           </Box>
+          <Button
+            startIcon={<HelpOutlineRoundedIcon />}
+            variant="text"
+            color="inherit"
+            onClick={() => setHelpOpen(true)}
+          >
+            Help
+          </Button>
           <Chip
             label={documentState.dirty ? 'Unsaved changes' : 'Clean'}
             color={documentState.dirty ? 'secondary' : 'primary'}
@@ -439,9 +458,7 @@ export default function App() {
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', xl: 'minmax(0, 1fr) 360px' },
-              gap: 2.5,
-              alignItems: 'stretch',
+              gridTemplateColumns: '1fr',
             }}
           >
             <BpmnCanvas
@@ -451,51 +468,6 @@ export default function App() {
               onViewportChange={updateViewport}
               onError={(error) => setErrorMessage(error.message)}
             />
-
-            <Stack spacing={2}>
-              <Paper sx={{ p: 2.2, border: '1px solid rgba(39, 94, 79, 0.12)' }}>
-                <Typography variant="overline" color="secondary.main">
-                  Document
-                </Typography>
-                <Typography variant="h6" sx={{ mt: 0.5 }}>
-                  {documentState.name}
-                </Typography>
-                <Stack spacing={1.1} sx={{ mt: 2 }}>
-                  <Chip label={`Source: ${documentState.source}`} variant="outlined" />
-                  <Chip label={`Zoom: ${zoomPercent}%`} variant="outlined" />
-                  <Chip label={`Autosave: ${storageAdapter.isAvailable() ? 'best effort' : 'unavailable'}`} variant="outlined" />
-                </Stack>
-              </Paper>
-
-              <Paper sx={{ p: 2.2, border: '1px solid rgba(39, 94, 79, 0.12)' }}>
-                <Typography variant="overline" color="secondary.main">
-                  Scope
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  Vendor-neutral BPMN editing only. Camunda-specific properties and execution metadata remain future extension modules.
-                </Typography>
-              </Paper>
-
-              <Paper sx={{ p: 2.2, border: '1px solid rgba(39, 94, 79, 0.12)' }}>
-                <Typography variant="overline" color="secondary.main">
-                  Shortcuts
-                </Typography>
-                <Stack spacing={1} sx={{ mt: 1.2 }}>
-                  <Typography variant="body2" color="text.secondary">Use the left palette and context pad to create BPMN elements.</Typography>
-                  <Typography variant="body2" color="text.secondary">Keyboard shortcuts from `bpmn-js` remain enabled, including undo and redo.</Typography>
-                  <Typography variant="body2" color="text.secondary">Manual export is the reliable persistence path under `file://`.</Typography>
-                </Stack>
-              </Paper>
-
-              <Paper sx={{ p: 2.2, border: '1px solid rgba(39, 94, 79, 0.12)' }}>
-                <Typography variant="overline" color="secondary.main">
-                  Upstream Strategy
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  Keep `third_party/bpmn-js` close to upstream and layer product-specific behavior in app modules and extension packages.
-                </Typography>
-              </Paper>
-            </Stack>
           </Box>
 
           <Paper
@@ -510,7 +482,7 @@ export default function App() {
                 BPMN 2.0.x XML is the primary interchange format. JSON snapshots wrap BPMN XML plus local view metadata.
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Current zoom {zoomPercent}% · Source {documentState.source} · {documentState.dirty ? 'Unsaved' : 'Saved'}
+                {documentState.name} · Source {documentState.source} · Zoom {zoomPercent}% · Autosave {storageAdapter.isAvailable() ? 'best effort' : 'unavailable'} · {documentState.dirty ? 'Unsaved' : 'Saved'}
               </Typography>
             </Stack>
           </Paper>
@@ -549,6 +521,52 @@ export default function App() {
           {infoMessage}
         </Alert>
       </Snackbar>
+
+      <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>BPMN Editor Help</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2}>
+            <Typography variant="body2" color="text.secondary">
+              This editor is built on top of the open-source `bpmn-io` ecosystem and stays vendor-neutral in its current scope.
+            </Typography>
+            <Box>
+              <Typography variant="overline" color="secondary.main">
+                Upstream Projects
+              </Typography>
+              <Stack spacing={1} sx={{ mt: 1 }}>
+                <Link href="https://bpmn.io/" target="_blank" rel="noreferrer">
+                  bpmn.io
+                </Link>
+                <Link href="https://github.com/bpmn-io/bpmn-js" target="_blank" rel="noreferrer">
+                  bpmn-js GitHub repository
+                </Link>
+                <Link href="https://github.com/bpmn-io" target="_blank" rel="noreferrer">
+                  bpmn-io GitHub organization
+                </Link>
+              </Stack>
+            </Box>
+            <Box>
+              <Typography variant="overline" color="secondary.main">
+                Local Usage
+              </Typography>
+              <Stack spacing={1} sx={{ mt: 1 }}>
+                <Typography variant="body2" color="text.secondary">
+                  Use the left palette and context pad to create BPMN elements.
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Manual export is the reliable persistence path, especially under `file://`.
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  The status bar shows source, zoom, autosave availability, and save state.
+                </Typography>
+              </Stack>
+            </Box>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setHelpOpen(false)}>Close</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
