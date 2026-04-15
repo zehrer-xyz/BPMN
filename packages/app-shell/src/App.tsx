@@ -1,10 +1,13 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import DeleteSweepRoundedIcon from '@mui/icons-material/DeleteSweepRounded';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import FitScreenRoundedIcon from '@mui/icons-material/FitScreenRounded';
 import FolderOpenRoundedIcon from '@mui/icons-material/FolderOpenRounded';
 import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
 import ImageRoundedIcon from '@mui/icons-material/ImageRounded';
+import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import SchemaRoundedIcon from '@mui/icons-material/SchemaRounded';
@@ -16,21 +19,22 @@ import {
   AppBar,
   Box,
   Button,
-  ButtonGroup,
-  Chip,
   Container,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
+  ListItemIcon,
+  ListItemText,
   Link,
   IconButton,
+  Menu,
+  MenuItem,
   Paper,
   Snackbar,
   Stack,
   Toolbar,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
@@ -58,6 +62,7 @@ function createSafeFileName(name: string, extension: string): string {
 }
 
 export default function App() {
+  type MenuName = 'file' | 'edit' | 'view' | 'help';
   const [editor, setEditor] = useState<EditorHost | null>(null);
   const [documentState, setDocumentState] = useState<BpmnDocument>(initialDocument);
   const [zoomPercent, setZoomPercent] = useState(100);
@@ -65,7 +70,10 @@ export default function App() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [recoverySnapshot, setRecoverySnapshot] = useState<JsonSnapshotV1 | null>(null);
+  const [recoveryNoticeDismissed, setRecoveryNoticeDismissed] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [activeMenu, setActiveMenu] = useState<MenuName | null>(null);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const recoveryTimerRef = useRef<number | null>(null);
 
@@ -82,6 +90,7 @@ export default function App() {
     const recovery = storageAdapter.loadRecovery();
     if (recovery) {
       setRecoverySnapshot(recovery);
+      setRecoveryNoticeDismissed(false);
     }
   }, []);
 
@@ -194,6 +203,7 @@ export default function App() {
     await loadBpmnDocument(initialDocument);
     storageAdapter.clearRecovery();
     setRecoverySnapshot(null);
+    setRecoveryNoticeDismissed(false);
   }
 
   async function handleOpenFile() {
@@ -252,6 +262,8 @@ export default function App() {
         dirty: false,
       }));
       storageAdapter.clearRecovery();
+      setRecoverySnapshot(null);
+      setRecoveryNoticeDismissed(false);
       setInfoMessage('BPMN XML exported.');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'XML export failed.');
@@ -325,6 +337,31 @@ export default function App() {
       source: 'recovery',
       viewport: recoverySnapshot.viewport,
     }, true);
+    storageAdapter.clearRecovery();
+    setRecoverySnapshot(null);
+    setRecoveryNoticeDismissed(false);
+    setInfoMessage('Recovery snapshot restored.');
+  }
+
+  function handleDismissRecoveryNotice() {
+    setRecoveryNoticeDismissed(true);
+  }
+
+  function handleClearRecoveryData() {
+    storageAdapter.clearRecovery();
+    setRecoverySnapshot(null);
+    setRecoveryNoticeDismissed(false);
+    setInfoMessage('Recovery snapshot removed.');
+  }
+
+  function openMenu(name: MenuName, event: React.MouseEvent<HTMLElement>) {
+    setActiveMenu(name);
+    setMenuAnchor(event.currentTarget);
+  }
+
+  function closeMenu() {
+    setActiveMenu(null);
+    setMenuAnchor(null);
   }
 
   return (
@@ -334,57 +371,78 @@ export default function App() {
         color="transparent"
         elevation={0}
         sx={{
-          borderBottom: '1px solid rgba(39, 94, 79, 0.14)',
-          backdropFilter: 'blur(18px)',
-          backgroundColor: 'rgba(255, 249, 240, 0.76)',
+          borderBottom: '1px solid rgba(95, 99, 104, 0.2)',
+          backgroundColor: 'rgba(255, 255, 255, 0.96)',
         }}
       >
-        <Toolbar sx={{ gap: 2, minHeight: 78 }}>
-          <Paper
-            elevation={0}
+        <Toolbar
+          sx={{
+            gap: 1.5,
+            minHeight: 56,
+            borderBottom: '1px solid rgba(95, 99, 104, 0.16)',
+          }}
+        >
+          <Box
             sx={{
-              width: 46,
-              height: 46,
+              width: 28,
+              height: 28,
               display: 'grid',
               placeItems: 'center',
               bgcolor: 'primary.main',
               color: 'primary.contrastText',
-              borderRadius: 3,
+              borderRadius: 0,
+              flexShrink: 0,
             }}
           >
-            <SchemaRoundedIcon />
-          </Paper>
+            <SchemaRoundedIcon sx={{ fontSize: 18 }} />
+          </Box>
           <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="h6">BPMN Editor</Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+              BPMN Editor
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
               {documentState.name}
             </Typography>
           </Box>
-          <Button
-            startIcon={<HelpOutlineRoundedIcon />}
-            variant="text"
-            color="inherit"
-            onClick={() => setHelpOpen(true)}
-          >
+        </Toolbar>
+        <Toolbar
+          variant="dense"
+          sx={{
+            minHeight: 38,
+            gap: 0.5,
+            bgcolor: 'rgba(248, 249, 250, 0.98)',
+          }}
+        >
+          <Button color="inherit" size="small" onClick={(event) => openMenu('file', event)}>
+            File
+          </Button>
+          <Button color="inherit" size="small" onClick={(event) => openMenu('edit', event)}>
+            Edit
+          </Button>
+          <Button color="inherit" size="small" onClick={(event) => openMenu('view', event)}>
+            View
+          </Button>
+          <Button color="inherit" size="small" onClick={(event) => openMenu('help', event)}>
             Help
           </Button>
-          <Chip
-            label={documentState.dirty ? 'Unsaved changes' : 'Clean'}
-            color={documentState.dirty ? 'secondary' : 'primary'}
-            variant={documentState.dirty ? 'filled' : 'outlined'}
-          />
         </Toolbar>
       </AppBar>
 
       <Container maxWidth={false} sx={{ py: 3 }}>
         <Stack spacing={2.5}>
-          {recoverySnapshot && (
+          {recoverySnapshot && !recoveryNoticeDismissed && (
             <Alert
               severity="warning"
+              onClose={handleDismissRecoveryNotice}
               action={
-                <Button color="inherit" size="small" onClick={() => void handleRestoreRecovery()}>
-                  Restore
-                </Button>
+                <Stack direction="row" spacing={0.5}>
+                  <Button color="inherit" size="small" onClick={() => void handleRestoreRecovery()}>
+                    Restore
+                  </Button>
+                  <Button color="inherit" size="small" onClick={handleDismissRecoveryNotice}>
+                    Dismiss
+                  </Button>
+                </Stack>
               }
             >
               Recovery data from {new Date(recoverySnapshot.updatedAt).toLocaleString()} is available.
@@ -392,68 +450,6 @@ export default function App() {
           )}
 
           {storageWarning && <Alert severity="info">{storageWarning}</Alert>}
-
-          <Paper
-            sx={{
-              p: 1.5,
-              border: '1px solid rgba(39, 94, 79, 0.14)',
-            }}
-          >
-            <Stack
-              direction={{ xs: 'column', lg: 'row' }}
-              spacing={1.2}
-              useFlexGap
-              alignItems={{ xs: 'stretch', lg: 'center' }}
-            >
-              <Button startIcon={<AddRoundedIcon />} variant="contained" color="primary" onClick={() => void handleNewDiagram()}>
-                New
-              </Button>
-              <Button startIcon={<FolderOpenRoundedIcon />} variant="outlined" onClick={() => void handleOpenFile()}>
-                Open
-              </Button>
-              <Button startIcon={<SaveRoundedIcon />} variant="outlined" onClick={() => void handleSaveXml()}>
-                Save XML
-              </Button>
-              <Button startIcon={<DownloadRoundedIcon />} variant="outlined" onClick={() => void handleSaveJson()}>
-                Save JSON
-              </Button>
-              <Divider flexItem orientation="vertical" sx={{ display: { xs: 'none', lg: 'block' }, mx: 0.5 }} />
-              <Button startIcon={<ImageRoundedIcon />} variant="outlined" onClick={() => void handleExportSvg()}>
-                Export SVG
-              </Button>
-              <Button startIcon={<ImageRoundedIcon />} variant="outlined" onClick={() => void handleExportPng()}>
-                Export PNG
-              </Button>
-              <Divider flexItem orientation="vertical" sx={{ display: { xs: 'none', lg: 'block' }, mx: 0.5 }} />
-              <ButtonGroup variant="text">
-                <Tooltip title="Undo">
-                  <IconButton onClick={() => editor?.undo()}>
-                    <UndoRoundedIcon />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Redo">
-                  <IconButton onClick={() => editor?.redo()}>
-                    <RedoRoundedIcon />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Zoom out">
-                  <IconButton onClick={() => editor?.zoom(-0.1)}>
-                    <ZoomOutRoundedIcon />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Zoom in">
-                  <IconButton onClick={() => editor?.zoom(0.1)}>
-                    <ZoomInRoundedIcon />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Fit viewport">
-                  <IconButton onClick={() => editor?.fitViewport()}>
-                    <FitScreenRoundedIcon />
-                  </IconButton>
-                </Tooltip>
-              </ButtonGroup>
-            </Stack>
-          </Paper>
 
           <Box
             sx={{
@@ -472,22 +468,142 @@ export default function App() {
 
           <Paper
             sx={{
-              p: 1.4,
-              border: '1px solid rgba(39, 94, 79, 0.12)',
-              bgcolor: 'rgba(255, 250, 242, 0.76)',
+              px: 1.5,
+              py: 1,
+              border: '1px solid rgba(95, 99, 104, 0.18)',
+              bgcolor: 'rgba(255, 255, 255, 0.98)',
             }}
           >
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} justifyContent="space-between">
-              <Typography variant="body2" color="text.secondary">
-                BPMN 2.0.x XML is the primary interchange format. JSON snapshots wrap BPMN XML plus local view metadata.
+              <Typography variant="caption" color="text.secondary">
+                BPMN 2.0.x XML primary format · JSON snapshot fallback · SVG/PNG export available
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="caption" color="text.secondary">
                 {documentState.name} · Source {documentState.source} · Zoom {zoomPercent}% · Autosave {storageAdapter.isAvailable() ? 'best effort' : 'unavailable'} · {documentState.dirty ? 'Unsaved' : 'Saved'}
               </Typography>
             </Stack>
           </Paper>
         </Stack>
       </Container>
+
+      <Menu
+        anchorEl={menuAnchor}
+        open={activeMenu === 'file'}
+        onClose={closeMenu}
+        MenuListProps={{ dense: true }}
+      >
+        <MenuItem onClick={() => { closeMenu(); void handleNewDiagram(); }}>
+          <ListItemIcon><AddRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>New</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { closeMenu(); void handleOpenFile(); }}>
+          <ListItemIcon><FolderOpenRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Open…</ListItemText>
+        </MenuItem>
+        <Divider />
+        <MenuItem onClick={() => { closeMenu(); void handleSaveXml(); }}>
+          <ListItemIcon><SaveRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Save BPMN XML</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { closeMenu(); void handleSaveJson(); }}>
+          <ListItemIcon><DownloadRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Save JSON Snapshot</ListItemText>
+        </MenuItem>
+        <Divider />
+        <MenuItem onClick={() => { closeMenu(); void handleExportSvg(); }}>
+          <ListItemIcon><ImageRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Export SVG</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { closeMenu(); void handleExportPng(); }}>
+          <ListItemIcon><ImageRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Export PNG</ListItemText>
+        </MenuItem>
+        {recoverySnapshot && (
+          <>
+            <Divider />
+            <MenuItem onClick={() => { closeMenu(); void handleRestoreRecovery(); }}>
+              <ListItemIcon><AutorenewRoundedIcon fontSize="small" /></ListItemIcon>
+              <ListItemText>Restore Recovery</ListItemText>
+            </MenuItem>
+            <MenuItem onClick={() => { closeMenu(); handleDismissRecoveryNotice(); }}>
+              <ListItemIcon><CloseRoundedIcon fontSize="small" /></ListItemIcon>
+              <ListItemText>Dismiss Recovery Notice</ListItemText>
+            </MenuItem>
+            <MenuItem onClick={() => { closeMenu(); handleClearRecoveryData(); }}>
+              <ListItemIcon><DeleteSweepRoundedIcon fontSize="small" /></ListItemIcon>
+              <ListItemText>Delete Recovery Data</ListItemText>
+            </MenuItem>
+          </>
+        )}
+      </Menu>
+
+      <Menu
+        anchorEl={menuAnchor}
+        open={activeMenu === 'edit'}
+        onClose={closeMenu}
+        MenuListProps={{ dense: true }}
+      >
+        <MenuItem onClick={() => { closeMenu(); editor?.undo(); }}>
+          <ListItemIcon><UndoRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Undo</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { closeMenu(); editor?.redo(); }}>
+          <ListItemIcon><RedoRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Redo</ListItemText>
+        </MenuItem>
+      </Menu>
+
+      <Menu
+        anchorEl={menuAnchor}
+        open={activeMenu === 'view'}
+        onClose={closeMenu}
+        MenuListProps={{ dense: true }}
+      >
+        <MenuItem onClick={() => { closeMenu(); editor?.zoom(0.1); }}>
+          <ListItemIcon><ZoomInRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Zoom In</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { closeMenu(); editor?.zoom(-0.1); }}>
+          <ListItemIcon><ZoomOutRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Zoom Out</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { closeMenu(); editor?.fitViewport(); }}>
+          <ListItemIcon><FitScreenRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Fit to View</ListItemText>
+        </MenuItem>
+      </Menu>
+
+      <Menu
+        anchorEl={menuAnchor}
+        open={activeMenu === 'help'}
+        onClose={closeMenu}
+        MenuListProps={{ dense: true }}
+      >
+        <MenuItem onClick={() => { closeMenu(); setHelpOpen(true); }}>
+          <ListItemIcon><HelpOutlineRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Help and Links</ListItemText>
+        </MenuItem>
+        <MenuItem
+          component="a"
+          href="https://bpmn.io/"
+          target="_blank"
+          rel="noreferrer"
+          onClick={closeMenu}
+        >
+          <ListItemIcon><LaunchRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>bpmn.io</ListItemText>
+        </MenuItem>
+        <MenuItem
+          component="a"
+          href="https://github.com/bpmn-io/bpmn-js"
+          target="_blank"
+          rel="noreferrer"
+          onClick={closeMenu}
+        >
+          <ListItemIcon><LaunchRoundedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>bpmn-js on GitHub</ListItemText>
+        </MenuItem>
+      </Menu>
 
       <input
         ref={fileInputRef}

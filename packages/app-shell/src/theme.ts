@@ -4,22 +4,22 @@ export const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#275e4f',
-      light: '#4d8775',
-      dark: '#16382f',
+      main: '#1a73e8',
+      light: '#5b9cf6',
+      dark: '#174ea6',
     },
     secondary: {
-      main: '#bb6f30',
-      light: '#d4945e',
-      dark: '#8b4f1f',
+      main: '#5f6368',
+      light: '#80868b',
+      dark: '#3c4043',
     },
     background: {
-      default: '#efe5d8',
-      paper: '#fffaf2',
+      default: '#f1f3f4',
+      paper: '#ffffff',
     },
     text: {
-      primary: '#1f241f',
-      secondary: '#526055',
+      primary: '#202124',
+      secondary: '#5f6368',
     },
   },
   typography: {
@@ -38,13 +38,14 @@ export const theme = createTheme({
     },
   },
   shape: {
-    borderRadius: 18,
+    borderRadius: 4,
   },
   components: {
     MuiPaper: {
       styleOverrides: {
         root: {
           backgroundImage: 'none',
+          borderRadius: 0,
         },
       },
     },
@@ -52,7 +53,39 @@ export const theme = createTheme({
       defaultProps: {
         disableElevation: true,
       },
+      styleOverrides: {
+        root: {
+          borderRadius: 0,
+        },
+      },
+    },
+    MuiAlert: {
+      styleOverrides: {
+        root: {
+          borderRadius: 0,
+        },
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          borderRadius: 0,
+        },
+      },
+    },
+    MuiMenu: {
+      styleOverrides: {
+        paper: {
+          borderRadius: 0,
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          borderRadius: 0,
+        },
+      },
     },
   },
 });
-
