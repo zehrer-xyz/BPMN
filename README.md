@@ -2,6 +2,8 @@
 
 Local-first BPMN editor built as a thin product shell around a forked `bpmn-js`.
 
+Live app: [https://zehrer-xyz.github.io/BPMN/](https://zehrer-xyz.github.io/BPMN/)
+
 ## Structure
 
 - `third_party/bpmn-js`: upstream-derived BPMN editor fork base
@@ -76,3 +78,7 @@ It matches the `Web3D` pattern:
 - GitHub Pages should be configured to serve from the `gh-pages` branch
 
 The deployed content comes from `packages/app-shell/dist`.
+
+Current online version:
+
+- [https://zehrer-xyz.github.io/BPMN/](https://zehrer-xyz.github.io/BPMN/)
